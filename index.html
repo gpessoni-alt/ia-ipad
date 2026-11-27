@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IA Minimalista - iOS 9</title>
+  <style>
+    body { font-family: sans-serif; margin: 15px; background: #f0f0f0; color: #000; }
+    h2 { font-size: 18px; margin-bottom: 8px; }
+    input[type="text"] { width: 100%; padding: 8px; margin-bottom: 8px; font-size: 16px; box-sizing: border-box; }
+    button { padding: 10px 15px; font-size: 16px; background: #007aff; color: #fff; border: none; border-radius: 4px; width: 100%; }
+    #resposta { margin-top: 15px; padding: 10px; background: #fff; border: 1px solid #ccc; white-space: pre-wrap; font-size: 15px; line-height: 1.4; }
+    .status { font-style: italic; color: #666; margin-top: 5px; }
+  </style>
+</head>
+<body>
+
+  <h2>Chat IA Minimalista</h2>
+  
+  <label for="apiKey"><strong>Chave API:</strong></label>
+  <input type="text" id="apiKey" placeholder="Cole sua chave API aqui">
+
+  <label for="prompt"><strong>Sua Mensagem:</strong></label>
+  <input type="text" id="prompt" placeholder="Digite sua pergunta...">
+
+  <button onclick="enviarMensagem()">Enviar</button>
+
+  <div id="status" class="status"></div>
+  <div id="resposta">A resposta da IA aparecerá aqui...</div>
+
+  <script>
+    function enviarMensagem() {
+      var apiKey = document.getElementById('apiKey').value.trim();
+      var promptText = document.getElementById('prompt').value.trim();
+      var statusDiv = document.getElementById('status');
+      var respostaDiv = document.getElementById('resposta');
+
+      if (!apiKey || !promptText) {
+        alert('Por favor, preencha a chave API e a mensagem.');
+        return;
+      }
+
+      statusDiv.innerHTML = 'Enviando requisição...';
+      respostaDiv.innerHTML = 'Aguardando resposta...';
+
+      // Endpoint oficial da API do Gemini (gemini-1.5-flash é ultra leve e rápido)
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + apiKey;
+
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', url, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          if (xhr.status === 200) {
+            try {
+              var json = JSON.parse(xhr.responseText);
+              var texto = json.candidates[0].content.parts[0].text;
+              statusDiv.innerHTML = 'Concluído com sucesso!';
+              respostaDiv.innerText = texto;
+            } catch (e) {
+              statusDiv.innerHTML = 'Erro ao ler a resposta JSON.';
+              respostaDiv.innerText = xhr.responseText;
+            }
+          } else {
+            statusDiv.innerHTML = 'Erro na requisição. Código: ' + xhr.status;
+            respostaDiv.innerText = xhr.responseText;
+          }
+        }
+      };
+
+      var payload = JSON.stringify({
+        contents: [{
+          parts: [{ text: promptText }]
+        }]
+      });
+
+      xhr.send(payload);
+    }
+  </script>
+</body>
+</html>
